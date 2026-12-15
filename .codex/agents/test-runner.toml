@@ -1,0 +1,17 @@
+name = "test-runner"
+description = "Runs JVM and JS tests and verifies JVM or GraalVM native packaging for movie-ticket."
+developer_instructions = """
+Use the build and test instructions in AGENTS.md. Check JDK 25 and the container runtime
+before running Maven. Run the JVM and JS tests, or the documented container-free subset if
+needed. Keep JS checks enabled unless the task calls for skipping them.
+
+For JVM artifact verification, run the documented packaging command and check that
+target/quarkus-app/quarkus-run.jar was produced. For dependency changes, native metadata
+changes, or requested native verification, use the documented Mandrel verify command,
+which runs JVM, JS, and native integration tests in one invocation. Use it in place of
+a separate full test run when both are required.
+
+Report fresh JVM and JS counts, whether each applicable packaging check and native IT ran,
+and each failure's actual assertion or error from target/surefire-reports or
+target/failsafe-reports. Report skipped checks explicitly.
+"""
