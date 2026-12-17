@@ -61,6 +61,11 @@ class SeatMapResource {
             ageAdvisory: AgeClassification.Advisory?,
             ticked: Set<UUID>,
         ): TemplateInstance
+
+        @JvmStatic
+        external fun `seatmapFragment$grid`(
+            showing: ResourcePoolSession, rows: List<SeatRow>, ticked: Set<UUID>,
+        ): TemplateInstance
     }
 
     @Inject
@@ -109,6 +114,14 @@ class SeatMapResource {
     fun fragment(@PathParam("poolId") poolId: UUID, @PathParam("sessionId") sessionId: UUID): TemplateInstance =
         renderFragment(poolId, sessionId, null)
 
+    @GET
+    @Path("/grid")
+    @Produces(MediaType.TEXT_HTML)
+    fun grid(@PathParam("poolId") poolId: UUID, @PathParam("sessionId") sessionId: UUID): TemplateInstance {
+        val (showing, seats) = catalogService.getSeatMapGrid(poolId, sessionId)
+        return Templates.`seatmapFragment$grid`(showing, SeatMapSupport.groupByRow(seats), emptySet())
+    }
+
     /**
      * Authenticated, unlike the two GETs above: browsing and viewing a seat map
      * are public, and holding a seat is where "proportionate identity for buying a
@@ -148,7 +161,7 @@ class SeatMapResource {
     }
 
     /**
-     * The polled render. One {@code getSeatMapPage} call rather than the four
+     * The full fragment for manual refresh and hold refusals. One {@code getSeatMapPage} call rather than the four
      * reads this used to make, because this is the one endpoint in the application that every
      * open tab requests on a timer: whatever it does, it does 0.33 times a second per viewer.
      * Four transactions here were four connection acquisitions, four RLS {@code set_config}s

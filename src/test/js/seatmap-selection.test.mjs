@@ -84,7 +84,8 @@ function assertTemplateInvariants() {
         /name="seatIds"/.test(fragmentTemplate), true);
     // The revert depends entirely on the taken branch having NEITHER an id nor hx-preserve: that is
     // what leaves htmx nothing to preserve, so the ticked label is dropped.
-    const takenBranch = fragmentTemplate.slice(fragmentTemplate.indexOf("{#else}"));
+    const gridTemplate = fragmentTemplate.split("{#fragment id=grid}")[1];
+    const takenBranch = gridTemplate.slice(gridTemplate.indexOf("{#else}"));
     const takenSpan = takenBranch.slice(0, takenBranch.indexOf("{/if}"));
     check("taken seat has NO id", /id=/.test(takenSpan), false);
     check("taken seat has NO hx-preserve", /hx-preserve/.test(takenSpan), false);
@@ -164,8 +165,8 @@ function statusIn(seat, confirmed, held) {
 
 function grid(confirmed, held = []) {
     return `<div class="seat-grid" id="seat-grid"
-         hx-get="/fragment" hx-trigger="seat-availability-changed"
-         hx-select="#seat-grid" hx-target="this" hx-swap="outerHTML">
+         hx-get="/grid" hx-trigger="seat-availability-changed"
+         hx-target="this" hx-swap="outerHTML">
       <div class="seat-row">${SEATS.map(s => seatMarkup(s, statusIn(s, confirmed, held))).join("")}</div>
     </div>`;
 }
@@ -215,13 +216,13 @@ const server = http.createServer((req, res) => {
         res.writeHead(200, UTF8_JS);
         return res.end(js);
     }
-    if (req.url === "/fragment") {
+    if (req.url === "/grid" || req.url === "/fragment") {
         if (fragmentStatus !== 200) {
             res.writeHead(fragmentStatus, {"Content-Type": "text/plain"});
             return res.end("refused");
         }
         res.writeHead(200, UTF8_HTML);
-        return res.end(container(takenIds, heldIds));
+        return res.end(req.url === "/grid" ? grid(takenIds, heldIds) : container(takenIds, heldIds));
     }
     if (req.url === "/hold") {
         if (holdStatus !== 200) {
@@ -317,7 +318,7 @@ tick("A2");
 await refresh();
 /* Guards against the vacuous-pass mode: if htmx never issued the request, "still ticked" below is
  * meaningless because nothing was swapped. */
-check("the refresh actually reached the server", hits.includes("GET /fragment"), true);
+check("the poll actually reached the grid endpoint", hits.includes("GET /grid"), true);
 check("A1 still ticked", isChecked("A1"), true);
 check("A2 still ticked", isChecked("A2"), true);
 check("no notice when nothing was taken", noticeText(), "(hidden)");
@@ -434,7 +435,7 @@ check("the poll recovers on its own", errorText(), "(hidden)");
 
 console.log("\n--- 12. a hidden tab asks for no grid, and showing it again refreshes once ---");
 /* The gate the template's hx-trigger filter used to be: under the CSP that filter is an eval. */
-const gridGets = () => hits.filter(h => h === "GET /fragment").length;
+const gridGets = () => hits.filter(h => h === "GET /grid").length;
 Object.defineProperty(doc, "visibilityState", {value: "hidden", configurable: true});
 hits.length = 0;
 await refresh();

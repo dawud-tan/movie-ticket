@@ -157,8 +157,8 @@ check("seatmap-selection.js is deliberately left undeferred, so it still runs fi
     /<script src="\/js\/seatmap-selection\.js(\{asset:v\([^)]*\)\})?"><\/script>/.test(seatmapTemplate), true);
 
 function gridMarkup() {
-    return `<div class="seat-grid" id="seat-grid" hx-get="/fragment" hx-trigger="${FAST_TRIGGER}"
-         hx-select="#seat-grid" hx-target="this" hx-swap="outerHTML">grid content</div>`;
+    return `<div class="seat-grid" id="seat-grid" hx-get="/grid" hx-trigger="${FAST_TRIGGER}"
+         hx-target="this" hx-swap="outerHTML">grid content</div>`;
 }
 
 /* `opts` is inlined into the page as the stub's configuration: permission is what
@@ -233,11 +233,11 @@ const server = http.createServer((req, res) => {
         res.writeHead(200, {"Content-Type": "text/javascript;charset=UTF-8"});
         return res.end(js);
     }
-    if (req.url === "/fragment") {
+    if (req.url === "/grid") {
         /* What the real endpoint does on every single poll: re-render the grid straight from the
          * template, fast trigger baked in, indifferent to anything the client wanted. */
         res.writeHead(200, {"Content-Type": "text/html;charset=UTF-8"});
-        return res.end(`<div id="seat-map-container">${gridMarkup()}</div>`);
+        return res.end(gridMarkup());
     }
     res.writeHead(200, {"Content-Type": "text/html;charset=UTF-8"});
     res.end(pageHtml(currentOpts));

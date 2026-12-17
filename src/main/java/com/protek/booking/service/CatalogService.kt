@@ -238,6 +238,17 @@ class CatalogService {
         }
     }
 
+    /** The poll only swaps the grid, so it needs the showing and live seats. */
+    fun getSeatMapGrid(resourcePoolId: UUID, sessionId: UUID): Pair<ResourcePoolSession, List<SeatMapEntry>> {
+        val tenantId = currentTenant.publicCatalogueId()
+        return db.inTenantTransaction(tenantId) { c ->
+            val showing = sessionRepo.findById(c, tenantId, sessionId)
+                .filter { it.resourcePoolId == resourcePoolId }
+                .orElseThrow { NotFoundException("Showing not found: $sessionId") }
+            showing to reservationRepo.findSeatMap(c, tenantId, resourcePoolId, sessionId)
+        }
+    }
+
     // --- One seat-map render, one transaction ---------------------------------------------
     //
     // The seat map is the only page this application polls, and it was reading itself four

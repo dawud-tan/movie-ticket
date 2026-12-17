@@ -12,6 +12,7 @@ import io.quarkus.test.junit.TestProfile
 import io.restassured.RestAssured.given
 import jakarta.inject.Inject
 import org.hamcrest.Matchers.containsString
+import org.hamcrest.Matchers.not
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -88,7 +89,7 @@ class SeatMapRenderTest {
         // effect: with metrics off Agroal reports a flat zero, and every assertion below would
         // pass against a render that took forty connections.
         val beforeWarmup = acquired()
-        given().`when`().get(showing.seatMapUrl() + "/fragment").then().statusCode(200)
+        given().`when`().get(showing.seatMapUrl() + "/grid").then().statusCode(200)
         assertTrue(
             acquired() > beforeWarmup,
             "Agroal is not counting acquisitions — is PoolMetricsTestProfile applied? "
@@ -96,14 +97,25 @@ class SeatMapRenderTest {
         )
 
         val before = acquired()
-        given().`when`().get(showing.seatMapUrl() + "/fragment").then().statusCode(200)
+        given().`when`().get(showing.seatMapUrl() + "/grid").then().statusCode(200)
 
         // 1L: the Java widened 1 to a long; a bare 1 would compare an Integer with a Long.
         assertEquals(
             1L, acquired() - before,
-            "The polled fragment should read the hall, the showing, the seat map and the price "
-                    + "in one transaction"
+            "The poll should read the showing and live seats in one transaction"
         )
+    }
+
+    @Test
+    fun automaticRefreshReturnsOnlyTheLocalizedGrid() {
+        val showing = showing("G")
+        val url = "/id" + showing.seatMapUrl() + "/grid"
+        given().`when`().get(url).then().statusCode(200)
+            .body(containsString("id=\"seat-grid\""))
+            .body(containsString("hx-get=\"$url\""))
+            .body(containsString("G1"))
+            .body(not(containsString("seat-map-container")))
+            .body(not(containsString("50.000")))
     }
 
     @Test
@@ -157,6 +169,14 @@ class SeatMapRenderTest {
             "/halls/" + showing.hall.resourcePoolId + "/showings/"
                     + UUID.randomUUID() + "/fragment"
         )
+            .then().statusCode(404)
+    }
+
+    @Test
+    fun aGridCannotPairOneHallsSeatsWithAnotherHallsShowing() {
+        val hall = showing("A").hall
+        val showing = showing("B")
+        given().`when`().get("/halls/${hall.resourcePoolId}/showings/${showing.session.resourcePoolSessionId}/grid")
             .then().statusCode(404)
     }
 }

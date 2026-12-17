@@ -1,4 +1,4 @@
-"""Complete the module descriptors emitted by Quarkus 4.0.1 for this app."""
+"""Complete the module descriptors emitted by Quarkus 4.0 for this app."""
 
 from pathlib import Path
 import sys
@@ -106,16 +106,17 @@ def complete_image(image):
 
     # SmallRye links a package to one loader. Keep the Kotlin extensions beside the Java API.
     kotlin_mutiny = 'io.smallrye.reactive.mutiny.kotlin'
-    patch(modules, kotlin_mutiny, remove_packages=['io.smallrye.mutiny'])
-    patch(modules, 'io.smallrye.mutiny', ['kotlin.stdlib', 'kotlinx.coroutines.core', kotlin_mutiny])
-    with ZipFile(archive(modules, kotlin_mutiny)) as kotlin:
-        entries = sorted(entry for entry in kotlin.namelist()
-                         if entry.endswith('.class') and entry.rpartition('/')[0] == 'io/smallrye/mutiny')
-        if not entries:
-            raise ValueError('The Mutiny Kotlin split package was not found')
-        with ZipFile(modules / 'io.smallrye.mutiny' / 'mutiny-kotlin-package.jar', 'w') as split:
-            for entry in entries:
-                split.writestr(entry, kotlin.read(entry))
+    # Class tree-shaking can remove the split package or the whole Kotlin module.
+    if (modules / kotlin_mutiny).is_dir():
+        with ZipFile(archive(modules, kotlin_mutiny)) as kotlin:
+            entries = sorted(entry for entry in kotlin.namelist()
+                             if entry.endswith('.class') and entry.rpartition('/')[0] == 'io/smallrye/mutiny')
+            if entries:
+                patch(modules, kotlin_mutiny, remove_packages=['io.smallrye.mutiny'])
+                patch(modules, 'io.smallrye.mutiny', ['kotlin.stdlib', 'kotlinx.coroutines.core', kotlin_mutiny])
+                with ZipFile(modules / 'io.smallrye.mutiny' / 'mutiny-kotlin-package.jar', 'w') as split:
+                    for entry in entries:
+                        split.writestr(entry, kotlin.read(entry))
 
     # Vert.x finds these files in the working directory before trying its JAR URL resolver.
     with ZipFile(archive(modules, app_module)) as app:

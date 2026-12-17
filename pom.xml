@@ -38,7 +38,7 @@
         <quarkus.platform.group-id>io.quarkus.platform</quarkus.platform.group-id>
         <quarkus.platform.artifact-id>quarkus-bom</quarkus.platform.artifact-id>
         <!-- Keep the core and LangChain4j platform BOMs on the same release. -->
-        <quarkus.platform.version>4.0.1</quarkus.platform.version>
+        <quarkus.platform.version>4.0.2.1</quarkus.platform.version>
         <postgresql.jdbc.version>42.7.15</postgresql.jdbc.version>
         <!-- Pinned DOWN from what the BOMs resolve (5.6.1), and this one is a native-image
              constraint rather than a taste. httpclient5 5.6 added zstd content-encoding support,

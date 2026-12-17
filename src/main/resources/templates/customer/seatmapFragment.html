@@ -148,9 +148,9 @@
   {/if}
 
   {!
-    THE THREE ENDPOINT URLS BELOW CARRY THE LANGUAGE PREFIX, and they have to. Every one of them
-    answers with this fragment — the poll swaps the grid, the Refresh button swaps the container,
-    and a refused hold re-renders the whole thing — so a bare URL would fall through to the cookie
+    THE THREE ENDPOINT URLS BELOW CARRY THE LANGUAGE PREFIX. The poll renders the grid,
+    the Refresh button swaps the container, and a refused hold re-renders the whole thing.
+    A bare URL would fall through to the cookie
     and then to Accept-Language, which in this market is very commonly en-US whoever is holding the
     phone (LanguagePreference). A visitor who arrived on /id from a pasted link, holding no cookie,
     would watch this page turn English three seconds after it loaded. robots.txt allows /halls, so
@@ -160,14 +160,12 @@
   <form hx-post="{inject:lang.path('/halls/')}{hall.resourcePoolId}/showings/{showing.resourcePoolSessionId}/hold"
         hx-target="#seat-map-container" hx-swap="outerHTML">
     {!
-      Auto-refreshing availability by polling the fragment endpoint the manual button already
-      uses. Deliberately polling rather than push: push reduces cost at high concurrency, and it is
-      not what makes the map live.
+      Automatic refresh and push request just the grid. The manual button refreshes the whole
+      form, including price and age copy.
 
       Three details this depends on, none of them incidental:
 
-      1. hx-select="#seat-grid" with hx-target="this" means ONLY the grid is swapped, even
-         though the endpoint returns this whole fragment. That is what keeps the customer's
+      1. hx-target="this" swaps just the grid. That keeps the customer's
          typed name and phone — and any error banner above — outside the replaced region.
          Swapping #seat-map-container every 3s would clear the form mid-entry and make booking
          effectively impossible.
@@ -196,10 +194,10 @@
       puts it back the moment the subscription is known stale. This template only ever emits the
       3s form; see seatmap-push.js for why the interval otherwise seen in the DOM can differ.
     !}
+    {#fragment id=grid}
     <div class="seat-grid" id="seat-grid"
-         hx-get="{inject:lang.path('/halls/')}{hall.resourcePoolId}/showings/{showing.resourcePoolSessionId}/fragment"
+         hx-get="{inject:lang.path('/halls/')}{showing.resourcePoolId}/showings/{showing.resourcePoolSessionId}/grid"
          hx-trigger="every 3s, seat-availability-changed"
-         hx-select="#seat-grid"
          hx-target="this"
          hx-swap="outerHTML">
       {#for row in rows}
@@ -230,6 +228,7 @@
       </div>
       {/for}
     </div>
+    {/fragment}
 
     {! With calendar pricing the price belongs to the SHOWING, not the hall, so the
        band is named alongside it. A customer who sees "Rp 35.000" on a Sunday and "Rp 25.000" on a

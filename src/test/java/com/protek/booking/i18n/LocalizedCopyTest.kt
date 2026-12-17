@@ -99,7 +99,7 @@ class LocalizedCopyTest {
 
     @Test
     fun theSeatMapsPollingUrlsCarryThePrefixSoAFragmentCannotArriveInTheOtherLanguage() {
-        // Every one of those three endpoints answers with this same fragment. Fetched bare they
+        // The poll renders just the grid. Manual refresh and hold refusals render the form. Fetched bare they
         // fall through to the cookie and then to Accept-Language — which in this market is very
         // commonly en-US whoever is holding the phone — so a visitor who arrived on /id from a
         // pasted link, holding no cookie, would watch the page turn English three seconds after
@@ -109,7 +109,8 @@ class LocalizedCopyTest {
                 "/showings/" + resourcePoolSessionId
         val page = get("/id$path")
 
-        assertTrue(page.contains("hx-get=\"/id$path/fragment\""), page)
+        assertTrue(page.contains("hx-get=\"/id$path/grid\""), "the poll swaps the grid")
+        assertTrue(page.contains("hx-get=\"/id$path/fragment\""), "manual refresh swaps the form")
         assertTrue(page.contains("hx-post=\"/id$path/hold\""), "the hold re-renders it too")
     }
 
