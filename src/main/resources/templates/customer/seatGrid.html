@@ -1,0 +1,34 @@
+<div class="seat-grid" id="seat-grid"
+     hx-get="{inject:lang.path('/halls/')}{showing.resourcePoolId}/showings/{showing.resourcePoolSessionId}/grid"
+     hx-headers='{"X-Grid-Version":"{version}"}'
+     hx-trigger="every 3s, seat-availability-changed"
+     hx-target="this"
+     hx-swap="outerHTML">
+  {#for row in rows}
+  <div class="seat-row">
+    <span class="row-label">{row.rowLabel}</span>
+    {#for seat in row.seats}
+      {#if seat.seatStatus == 'available'}
+      {!
+        hx-preserve keeps this exact element across the swap, so a seat the customer has
+        ticked stays ticked while the rest of the map updates around it.
+
+        It also handles the seat being taken by someone else, by construction rather than by
+        a special case: a taken seat renders as a <span> below with no matching id, so there
+        is nothing to preserve and the new markup wins — the tick disappears along with the
+        seat, which is the correct outcome. The reverse (a hold expiring, taken -> available)
+        works the same way round: no old element with this id exists, so the fresh unticked
+        label renders normally.
+      !}
+      <label class="seat available" data-accessible="{seat.accessible}" title="{seat.label}{#if seat.accessible} ({msg:seatAccessible}){/if}"
+             id="seat-{seat.resourceUnitId}" hx-preserve="true">
+        <input type="checkbox" name="seatIds" value="{seat.resourceUnitId}"{#if ticked.contains(seat.resourceUnitId)} checked{/if}>
+        {seat.label}
+      </label>
+      {#else}
+      <span class="seat {seat.seatStatus}" data-accessible="{seat.accessible}" title="{seat.label} ({inject:status.of(seat.seatStatus)})">{seat.label}</span>
+      {/if}
+    {/for}
+  </div>
+  {/for}
+</div>

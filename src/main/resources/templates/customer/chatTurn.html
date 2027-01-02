@@ -1,0 +1,6 @@
+{! Only the server-resolved proposal can create a seat-map link. !}
+<div class="card">
+  {#if turn.question}<p><strong>{msg:chatYou}:</strong> {turn.question}</p>{/if}
+  <div class="chat-answer"><strong>{msg:chatAssistant}:</strong> {turn.answer.chatMarkup}</div>
+  {#if turn.link}<p><a href="{turn.link}">{msg:chatOpenSeatMap(turn.seats)}</a></p>{/if}
+</div>
